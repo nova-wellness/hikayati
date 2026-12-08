@@ -9,6 +9,7 @@ let renderer = null;
 let state = null;
 let clock = 0;
 let last = 0;
+let ticks = 0;
 
 function readHash() {
   const h = location.hash || '';
@@ -43,11 +44,25 @@ async function boot() {
 
   fit();
   renderer.setState(state);
+  renderer.draw(0.5);
   await renderer.loadPhotos(state.photos || []);
   await new Promise((r) => requestAnimationFrame(r));
-  renderer.draw(0.01);
+  renderer.draw(0.5);
   document.getElementById('loading').classList.remove('on');
+  last = performance.now();
   requestAnimationFrame(loop);
+  setTimeout(() => {
+    if (ticks > 2) return;
+    const gate = document.getElementById('playgate');
+    if (!gate) return;
+    gate.classList.add('on');
+    gate.addEventListener('click', () => {
+      gate.classList.remove('on');
+      last = performance.now();
+      ticks = 0;
+      requestAnimationFrame(loop);
+    }, { once: true });
+  }, 1800);
 
   window.addEventListener('resize', () => { fit(); });
 
@@ -66,6 +81,7 @@ async function boot() {
 }
 
 function loop(now) {
+  ticks++;
   if (!last) last = now;
   clock = ((now - last) / 1000) % DURATION;
   renderer.draw(clock);
