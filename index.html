@@ -17,6 +17,21 @@
 <div class="aurora"></div>
 <div class="grain"></div>
 
+<section class="intro" id="intro">
+  <div class="intro-stage"><div class="intro-halo"></div><canvas id="intro-card" aria-label="كارت متحرك"></canvas></div>
+  <div class="intro-copy">
+    <div class="intro-kicker">استوديو كروت متحركة</div>
+    <h1 class="intro-title">حكايتك في كارت بيتحرك</h1>
+    <ol class="intro-steps">
+      <li><span>١</span>اختاري المناسبة</li>
+      <li><span>٢</span>اكتبي اسمك وكلماتك وحطّي صورك</li>
+      <li><span>٣</span>نزّليها فيديو أو ابعتيها رابط</li>
+    </ol>
+    <button id="intro-go" class="intro-btn" type="button">اعملي كارتك</button>
+    <div class="intro-note">٧ مناسبات · موسيقى · فيديو mp4 · رابط يفتح على طول</div>
+  </div>
+</section>
+
 <div class="wrap">
   <header class="top">
     <div class="brand-lockup">
@@ -30,7 +45,9 @@
     <section class="stage rise d1">
       <div class="stage-inner">
         <div class="stage-halo"></div>
-        <div class="phone"><canvas id="preview" aria-label="معاينة الكارت"></canvas></div>
+        <div class="phone"><canvas id="preview" aria-label="معاينة الكارت"></canvas>
+          <button class="playgate" id="playgate" type="button"><i>▶</i><span>شغّلي الحكاية</span></button>
+        </div>
       </div>
     </section>
 
