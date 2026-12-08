@@ -675,7 +675,7 @@ function drawTextBlock(ctx, st, th, mo, s, W, H, t, a) {
       asc = Math.max(asc, m.actualBoundingBoxAscent || 0);
       desc = Math.max(desc, m.actualBoundingBoxDescent || 0);
     }
-    halfW += 6 * s;
+    halfW += Math.max(20 * s, fit.size * 0.32);
 
     // soft halo behind the words
     ctx.save();
@@ -846,7 +846,7 @@ export class CardRenderer {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, W, H);
 
-    const intro = easeOut(clamp01(t / 1.3));
+    const intro = easeOut(clamp01(t / 0.9));
     const outro = 1 - clamp01((t - (DURATION - 0.9)) / 0.9) * 0.0;
 
     // --- background
@@ -975,7 +975,7 @@ export class CardRenderer {
 
     // --- intro veil
     if (intro < 1) {
-      ctx.fillStyle = `rgba(0,0,0,${(1 - intro) * 0.55})`;
+      ctx.fillStyle = `rgba(0,0,0,${(1 - intro) * 0.38})`;
       ctx.fillRect(0, 0, W, H);
     }
 
