@@ -51,3 +51,16 @@ html, body {
 #missing { display: none; text-align: center; padding: 30px; }
 #missing.on { display: grid; }
 #missing small { display: block; font-family: "Almarai", sans-serif; font-size: 13px; color: rgba(246, 236, 219, 0.55); margin-top: 10px; }
+
+.playgate {
+  position: fixed; inset: 0; z-index: 15; display: none; place-content: center; justify-items: center;
+  gap: 12px; background: rgba(5, 4, 10, 0.45); border: 0; cursor: pointer; color: #f0d9a8;
+  font-family: "Almarai", sans-serif; font-size: 14px;
+}
+.playgate.on { display: grid; }
+.playgate i {
+  width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center;
+  background: linear-gradient(170deg, #fbe3b4, #e2b878 40%, #b98a3f); color: #241a10;
+  font-style: normal; font-size: 18px; padding-inline-start: 3px;
+  box-shadow: 0 12px 30px -12px rgba(232, 192, 125, 0.85);
+}
