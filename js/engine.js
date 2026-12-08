@@ -461,6 +461,7 @@ function drawFrame(ctx, s, W, H, th, t, a) {
 /* ------------------------------------------------------------------ photos */
 
 function artPanel(ctx, s, x, y, w, h, th, t, a) {
+  const cx = x + w / 2;
   ctx.save();
   ctx.globalAlpha = a;
   ctx.save();
@@ -473,18 +474,18 @@ function artPanel(ctx, s, x, y, w, h, th, t, a) {
   g.addColorStop(1, th.bg[0]);
   ctx.fillStyle = g;
   ctx.fillRect(x, y, w, h);
-  // light pouring in from the top
-  const lg = ctx.createRadialGradient(x + w * 0.5, y + h * 0.02, 0, x + w * 0.5, y + h * 0.02, h * 1.05);
-  lg.addColorStop(0, hexA(th.glow, 0.55 * a));
+  // light pouring in from above
+  const lg = ctx.createRadialGradient(cx, y + h * 0.02, 0, cx, y + h * 0.02, h * 1.05);
+  lg.addColorStop(0, hexA(th.glow, 0.58 * a));
   lg.addColorStop(0.35, hexA(th.glow, 0.22 * a));
   lg.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = lg;
   ctx.fillRect(x, y, w, h);
   // mashrabiya lattice
   ctx.save();
-  ctx.strokeStyle = hexA(th.gold[1], 0.13 * a);
-  ctx.lineWidth = 1 * s;
-  const step = w * 0.12;
+  ctx.strokeStyle = hexA(th.gold[1], 0.16 * a);
+  ctx.lineWidth = 0.9 * s;
+  const step = w * 0.11;
   for (let i = -h; i < w + h; i += step) {
     ctx.beginPath();
     ctx.moveTo(x + i, y);
@@ -496,26 +497,50 @@ function artPanel(ctx, s, x, y, w, h, th, t, a) {
     ctx.stroke();
   }
   ctx.restore();
-  // medallion
-  const my = y + h * 0.44;
-  rosette(ctx, x + w / 2, my, w * 0.21, th.gold, 0.5 * a);
+  // inner double hairline, following the arch
   ctx.strokeStyle = hexA(th.gold[1], 0.3 * a);
+  ctx.lineWidth = 1.1 * s;
+  archPath(ctx, x + w * 0.055, y + h * 0.03, w * 0.89, h * 0.94);
+  ctx.stroke();
+  ctx.strokeStyle = hexA(th.gold[0], 0.16 * a);
+  ctx.lineWidth = 0.8 * s;
+  archPath(ctx, x + w * 0.085, y + h * 0.045, w * 0.83, h * 0.925);
+  ctx.stroke();
+  // medallion
+  const my = y + h * 0.48;
+  rosette(ctx, cx, my, w * 0.22, th.gold, 0.55 * a);
+  ctx.strokeStyle = hexA(th.gold[1], 0.34 * a);
   ctx.lineWidth = 1.2 * s;
+  ctx.beginPath(); ctx.arc(cx, my, w * 0.33, 0, TAU); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, my, w * 0.41, 0, TAU); ctx.stroke();
+  // rays around the medallion
+  ctx.strokeStyle = hexA(th.gold[0], 0.14 * a);
+  ctx.lineWidth = 0.8 * s;
+  for (let i = 0; i < 16; i++) {
+    const ang = (i / 16) * TAU;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(ang) * w * 0.44, my + Math.sin(ang) * w * 0.44);
+    ctx.lineTo(cx + Math.cos(ang) * w * 0.5, my + Math.sin(ang) * w * 0.5);
+    ctx.stroke();
+  }
+  // pendant hanging from the apex
+  const py = y + h * 0.055;
+  ctx.strokeStyle = hexA(th.gold[1], 0.45 * a);
+  ctx.lineWidth = 1 * s;
   ctx.beginPath();
-  ctx.arc(x + w / 2, my, w * 0.32, 0, TAU);
+  ctx.moveTo(cx, y + h * 0.005);
+  ctx.lineTo(cx, py);
   ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(x + w / 2, my, w * 0.40, 0, TAU);
-  ctx.stroke();
+  rosette(ctx, cx, py + 13 * s, 13 * s, th.gold, 0.5 * a);
   // bottom veil
-  const veil = ctx.createLinearGradient(0, y + h * 0.58, 0, y + h);
+  const veil = ctx.createLinearGradient(0, y + h * 0.66, 0, y + h);
   veil.addColorStop(0, 'rgba(0,0,0,0)');
-  veil.addColorStop(1, hexA(th.bg[0], 0.5));
+  veil.addColorStop(1, hexA(th.bg[0], 0.45));
   ctx.fillStyle = veil;
   ctx.fillRect(x, y, w, h);
   // top veil so the arch edge reads
   const tv = ctx.createLinearGradient(0, y, 0, y + h * 0.25);
-  tv.addColorStop(0, hexA(th.bg[0], 0.35));
+  tv.addColorStop(0, hexA(th.bg[0], 0.3));
   tv.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = tv;
   ctx.fillRect(x, y, w, h * 0.25);
@@ -616,10 +641,10 @@ function drawTextBlock(ctx, st, th, mo, s, W, H, t, a) {
     // side rules
     const km = ctx.measureText(kicker);
     const kw = Math.max(km.width, (km.actualBoundingBoxLeft || 0) + (km.actualBoundingBoxRight || 0));
-    const ry = ky - fs * 0.32;
+    const ry = ky - fs * 0.34;
     ctx.strokeStyle = hexA(th.gold[1], 0.45);
     ctx.lineWidth = 0.9 * s;
-    const gap = kw / 2 + 24 * s;
+    const gap = kw / 2 + 34 * s;
     const len = Math.min(90 * s, W / 2 - gap - 60 * s);
     if (len > 4) {
       ctx.beginPath(); ctx.moveTo(W / 2 - gap, ry); ctx.lineTo(W / 2 - gap - len, ry); ctx.stroke();
@@ -727,34 +752,26 @@ function drawTextBlock(ctx, st, th, mo, s, W, H, t, a) {
   if (date && pd > 0) {
     ctx.save();
     ctx.globalAlpha = a * easeOut(pd) * 0.95;
-    const fs = 29 * s;
-    ctx.font = `400 ${fs}px "Reem Kufi", "Almarai", sans-serif`;
+    const fs = 33 * s;
+    ctx.font = `400 ${fs}px "Amiri", serif`;
     ctx.textAlign = 'center';
     ctx.direction = 'rtl';
-    ctx.fillStyle = hexA(th.gold[1], 0.85);
+    ctx.fillStyle = hexA(th.gold[1], 0.88);
+    const dw = ctx.measureText(date);
     ctx.fillText(date, W / 2, H * (base.date + shift) + (1 - easeOut(pd)) * 10 * s);
+    // thin rules either side of the date, clear of the ink
+    const dgap = Math.max(dw.width, (dw.actualBoundingBoxLeft || 0) + (dw.actualBoundingBoxRight || 0)) / 2 + 26 * s;
+    const dy = H * (base.date + shift) - fs * 0.3;
+    ctx.strokeStyle = hexA(th.gold[1], 0.3);
+    ctx.lineWidth = 0.8 * s;
+    const dlen = Math.min(70 * s, W / 2 - dgap - 56 * s);
+    if (dlen > 4) {
+      ctx.beginPath(); ctx.moveTo(W / 2 - dgap, dy); ctx.lineTo(W / 2 - dgap - dlen, dy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(W / 2 + dgap, dy); ctx.lineTo(W / 2 + dgap + dlen, dy); ctx.stroke();
+    }
     ctx.restore();
   }
 
-  // seal
-  const pm = clamp01((t - 5.2) / 1.0);
-  if (pm > 0) {
-    ctx.save();
-    ctx.globalAlpha = a * easeOut(pm) * 0.55;
-    const fs = 22 * s;
-    ctx.font = `400 ${fs}px "Aref Ruqaa", serif`;
-    ctx.textAlign = 'center';
-    ctx.direction = 'rtl';
-    ctx.fillStyle = hexA(th.gold[1], 0.8);
-    const my = H - 132 * s;
-    ctx.fillText('حكايتي', W / 2, my);
-    ctx.strokeStyle = hexA(th.gold[1], 0.35);
-    ctx.lineWidth = 0.8 * s;
-    const w = ctx.measureText('حكايتي').width / 2 + 16 * s;
-    ctx.beginPath(); ctx.moveTo(W / 2 - w - 44 * s, my - 8 * s); ctx.lineTo(W / 2 - w, my - 8 * s); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(W / 2 + w, my - 8 * s); ctx.lineTo(W / 2 + w + 44 * s, my - 8 * s); ctx.stroke();
-    ctx.restore();
-  }
 }
 
 /* ------------------------------------------------------------------ render */
