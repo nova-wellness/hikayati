@@ -36,6 +36,9 @@ let clock = 0;
 let lastFrame = 0;
 let exporting = false;
 let busy = false;
+let ticks = 0;
+let introRenderer = null;
+let introAlive = false;
 
 /* ---------------------------------------------------------------- presets */
 
@@ -96,6 +99,7 @@ function sync() {
 /* ------------------------------------------------------------------- loop */
 
 function loop(now) {
+  ticks++;
   if (!lastFrame) lastFrame = now;
   if (!exporting) {
     clock = ((now - lastFrame) / 1000) % DURATION;
@@ -231,6 +235,56 @@ function shrink(img, maxSide, q) {
   let url = c.toDataURL('image/webp', q);
   if (!url.startsWith('data:image/webp')) url = c.toDataURL('image/jpeg', q);
   return url;
+}
+
+// if the browser throttles or refuses to animate, offer an obvious way in
+function watchFreeze() {
+  setTimeout(() => {
+    if (ticks > 2) return;
+    const gate = $('#playgate');
+    if (!gate) return;
+    gate.classList.add('on');
+    gate.addEventListener('click', () => {
+      gate.classList.remove('on');
+      lastFrame = performance.now();
+      ticks = 0;
+      requestAnimationFrame(loop);
+    }, { once: true });
+  }, 1800);
+}
+
+function initIntro() {
+  const intro = $('#intro');
+  if (!intro) return;
+  let seen = false;
+  try { seen = localStorage.getItem('hikayati.seen') === '1'; } catch (e) {}
+  if (seen) { intro.classList.add('gone'); return; }
+
+  const canvas = $('#intro-card');
+  introRenderer = new CardRenderer(canvas);
+  introRenderer.setSize(380, 676);
+  const d = DEMOS[0];
+  introRenderer.setState({ ...d, photos: d.photos });
+  introRenderer.loadPhotos(d.photos).then(() => {});
+  introAlive = true;
+  const t0 = performance.now();
+  (function tick(now) {
+    if (!introAlive) return;
+    introRenderer.draw(((now - t0) / 1000) % DURATION);
+    requestAnimationFrame(tick);
+  })(performance.now());
+
+  const close = () => {
+    try { localStorage.setItem('hikayati.seen', '1'); } catch (e) {}
+    introAlive = false;
+    intro.classList.add('gone');
+    lastFrame = performance.now();
+    ticks = 0;
+  };
+  $('#intro-go').addEventListener('click', () => {
+    close();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
 }
 
 function buildDemos() {
@@ -468,6 +522,7 @@ function wireMusic() {
 }
 
 async function boot() {
+  initIntro();
   const canvas = $('#preview');
   renderer = new CardRenderer(canvas);
   const size = previewSize(state.format);
@@ -481,9 +536,12 @@ async function boot() {
   wireMusic();
   wireVideoHint();
   sync();
+  renderer.draw(0.5);
   await loadFonts();
-  renderer.draw(0.01);
+  renderer.draw(0.5);
+  lastFrame = performance.now();
   requestAnimationFrame(loop);
+  watchFreeze();
   buildDemos();
 
   $('#file').addEventListener('change', (e) => {
