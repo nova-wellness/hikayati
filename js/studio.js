@@ -339,8 +339,39 @@ function download(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
+async function audioCodecOf(blob) {
+  try {
+    const buf = new Uint8Array(await blob.slice(0, 262144).arrayBuffer());
+    let s = '';
+    for (let i = 0; i < buf.length; i++) s += String.fromCharCode(buf[i]);
+    if (s.indexOf('Opus') >= 0) return 'opus';
+    if (s.indexOf('mp4a') >= 0) return 'aac';
+    if (s.indexOf('vorbis') >= 0 || s.indexOf('Vorbis') >= 0) return 'vorbis';
+    return 'unknown';
+  } catch (e) { return 'unknown'; }
+}
+
+function showAudioHint(ext, audio) {
+  const hint = $('#video-hint');
+  if (!hint) return;
+  if (ext === 'mp4' && audio === 'aac') {
+    hint.innerHTML = '';
+    hint.classList.remove('on');
+    return;
+  }
+  if (ext === 'mp4') {
+    hint.innerHTML = 'الفيديو جاهز، بس صوته <b>Opus</b> — واتساب بيرفض النوع ده من الفيديوهات أحيانًا. لو رفضه: ابعتيله لينك الكارت بدل الفيديو، أو سجّلي الفيديو من سفاري على الآيفون (بيطلع mp4 بصوت AAC).';
+  } else {
+    hint.innerHTML = 'المتصفح ده بيسجّل <b>webm</b> مش mp4 — بيشتغل على واتساب ويب وأغلب الموبايلات الحديثة، ومش كلها. لو محتاجة mp4 مضمون، سجّلي الفيديو من كروم على الكمبيوتر.';
+  }
+  hint.classList.add('on');
+}
+
 function pickMime() {
   const list = [
+    'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+    'video/mp4;codecs=avc1.640028,mp4a.40.2',
+    'video/mp4;codecs=avc1,mp4a.40.2',
     'video/mp4;codecs=avc1.640028',
     'video/mp4;codecs=avc1.4d002a',
     'video/mp4;codecs=avc1.42E01E',
@@ -411,6 +442,8 @@ async function exportVideo() {
     const blob = new Blob(chunks, { type: mime.split(';')[0] });
     const ext = mime.includes('mp4') ? 'mp4' : 'webm';
     download(blob, `حكايتي-${getOccasion(state.occasion).name}.${ext}`);
+    const audio = await audioCodecOf(blob);
+    showAudioHint(ext, audio);
     toast(ext === 'mp4' ? 'الفيديو جاهز mp4 🤍' : 'الفيديو جاهز webm 🤍');
   } catch (e) {
     toast('حصلت مشكلة في التسجيل، جرّب تاني');
