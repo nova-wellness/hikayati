@@ -1,0 +1,29 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:"Aref Ruqaa";src:url("assets/fonts/aref-ruqaa-700.ttf") format("truetype");font-weight:700;}
+@font-face{font-family:"Amiri";src:url("assets/fonts/amiri-400.woff2") format("woff2");font-weight:400;}
+@font-face{font-family:"Almarai";src:url("assets/fonts/almarai-400.woff2") format("woff2");font-weight:400;}
+body{background:#111;color:#eee;font-size:40px;margin:0;padding:10px}
+div{margin:6px 0;border-bottom:1px solid #333}
+</style></head><body>
+<div style="font-family:'Aref Ruqaa';font-weight:700">DOM Aref: محمد &amp; سلمى</div>
+<div style="font-family:'Amiri'">DOM Amiri: محمد &amp; سلمى</div>
+<div style="font-family:'Almarai'">DOM Almarai: محمد &amp; سلمى</div>
+<canvas id="c" width="760" height="420"></canvas>
+<script>
+(async()=>{
+ await document.fonts.load('700 60px "Aref Ruqaa"','محمد سلمى');
+ await document.fonts.load('400 60px "Amiri"','محمد سلمى');
+ await document.fonts.load('400 60px "Almarai"','محمد سلمى');
+ await document.fonts.ready;
+ const c=document.getElementById('c'),x=c.getContext('2d');
+ x.fillStyle='#111';x.fillRect(0,0,760,420);
+ x.fillStyle='#eee';x.textAlign='right';x.direction='rtl';x.textBaseline='alphabetic';
+ x.font='700 56px "Aref Ruqaa"';x.fillText('CANVAS Aref: محمد & سلمى',740,70);
+ x.font='400 56px "Amiri"';x.fillText('CANVAS Amiri: محمد & سلمى',740,160);
+ x.font='400 56px "Almarai"';x.fillText('CANVAS Almarai: محمد & سلمى',740,250);
+ x.font='700 56px "Aref Ruqaa"';x.fillText('محمد & سلمى',740,350);
+ const m=x.measureText('محمد & سلمى');
+ document.title=JSON.stringify({w:m.width,l:m.actualBoundingBoxLeft,r:m.actualBoundingBoxRight,asc:m.actualBoundingBoxAscent,check:document.fonts.check('700 56px "Aref Ruqaa"')});
+})();
+</script></body></html>
