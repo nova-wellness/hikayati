@@ -287,6 +287,8 @@ function download(blob, name) {
 
 function pickMime() {
   const list = [
+    'video/mp4;codecs=avc1.640028',
+    'video/mp4;codecs=avc1.4d002a',
     'video/mp4;codecs=avc1.42E01E',
     'video/mp4;codecs=avc1',
     'video/mp4',
@@ -355,7 +357,7 @@ async function exportVideo() {
     const blob = new Blob(chunks, { type: mime.split(';')[0] });
     const ext = mime.includes('mp4') ? 'mp4' : 'webm';
     download(blob, `حكايتي-${getOccasion(state.occasion).name}.${ext}`);
-    toast(ext === 'mp4' ? 'الفيديو جاهز 🤍' : 'الفيديو جاهز (webm) — بيشتغل على واتساب ويب');
+    toast(ext === 'mp4' ? 'الفيديو جاهز mp4 🤍' : 'الفيديو جاهز webm 🤍');
   } catch (e) {
     toast('حصلت مشكلة في التسجيل، جرّب تاني');
   } finally {
@@ -435,6 +437,20 @@ function wireFields() {
   });
 }
 
+function wireVideoHint() {
+  const mime = pickMime();
+  const hint = $('#video-hint');
+  if (!mime) {
+    hint.innerHTML = 'المتصفح ده مش بيسجّل فيديو خالص. الفيديو بيشتغل من كروم أو سفاري على الموبايل.';
+    hint.classList.add('on');
+    return;
+  }
+  if (!mime.includes('mp4')) {
+    hint.innerHTML = 'المتصفح ده بيسجّل <b>webm</b> مش mp4 — بيشتغل على واتساب ويب وأغلب الموبايلات الحديثة، ومش كلها. لو محتاجة mp4 مضمون، سجّلي الفيديو من كروم على الكمبيوتر.';
+    hint.classList.add('on');
+  }
+}
+
 function wireMusic() {
   const btn = $('#music');
   const paint = () => btn.classList.toggle('on', state.music);
@@ -463,6 +479,7 @@ async function boot() {
   buildPhotos();
   wireFields();
   wireMusic();
+  wireVideoHint();
   sync();
   await loadFonts();
   renderer.draw(0.01);
