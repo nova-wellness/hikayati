@@ -623,8 +623,11 @@ function showSheet(url, photosInLink) {
   }
   $('#sheet-open').href = url;
   waMessage = readyMessage(url);
+  const short = shortLink(url);
   const box = $('#wamsg-text');
-  if (box) box.textContent = waMessage;
+  if (box) box.textContent = waMessage.split(url).join(short);
+  const longNote = $('#wamsg-note');
+  if (longNote) longNote.hidden = short === url;
   const wa = $('#wamsg-wa');
   if (wa) wa.href = 'https://wa.me/?text=' + encodeURIComponent(waMessage);
   const out = $('#linkout');
@@ -645,6 +648,17 @@ function wireFields() {
       sync();
     });
   });
+}
+
+function shortLink(url) {
+  try {
+    const u = new URL(url);
+    const parts = u.pathname.split('/').filter(Boolean);
+    const dir = parts.length > 1 ? parts.slice(0, -1).join('/') + '/' : '';
+    return u.host + '/' + dir + '…';
+  } catch (e) {
+    return url.length > 44 ? url.slice(0, 44) + '…' : url;
+  }
 }
 
 function readyMessage(url) {
