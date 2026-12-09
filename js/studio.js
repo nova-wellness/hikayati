@@ -344,6 +344,31 @@ function toast(msg, ms = 2600) {
 
 /* ------------------------------------------------------------ share / save */
 
+async function copyToClipboard(text) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (e) { /* fall through to the legacy path */ }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch (e) {
+    return false;
+  }
+}
+
 function download(blob, name) {
   const url = URL.createObjectURL(blob);
   const a = el('a');
@@ -705,29 +730,22 @@ async function boot() {
   $('#btn-pdf').addEventListener('click', exportPdf);
   $('#btn-copy-msg').addEventListener('click', async () => {
     const text = waMessage || $('#wamsg-text').textContent || '';
-    try {
-      await navigator.clipboard.writeText(text);
+    if (await copyToClipboard(text)) {
       toast('الرسالة اتنسخت — الصقيها في واتساب 🤍');
-    } catch (e) {
-      const r = document.createRange();
-      r.selectNodeContents($('#wamsg-text'));
-      const sel = window.getSelection();
-      sel.removeAllRanges();
-      sel.addRange(r);
-      toast('الرسالة متحددة — انسخيها من هنا');
+      return;
     }
+    const r = document.createRange();
+    r.selectNodeContents($('#wamsg-text'));
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(r);
+    toast('الرسالة متحددة — انسخيها من هنا');
   });
   $('#sheet-close').addEventListener('click', () => $('#sheet').classList.remove('on'));
   $('#sheet-copy').addEventListener('click', async () => {
     const v = $('#sheet-link').value;
-    try {
-      await navigator.clipboard.writeText(v);
-      toast('الرابط اتنسخ 🤍');
-    } catch (e) {
-      $('#sheet-link').select();
-      document.execCommand('copy');
-      toast('الرابط اتنسخ');
-    }
+    if (await copyToClipboard(v)) toast('الرابط اتنسخ 🤍');
+    else { $('#sheet-link').select(); toast('الرابط متحدد — انسخيه من هنا'); }
   });
   $('#sheet').addEventListener('click', (e) => {
     if (e.target.id === 'sheet') $('#sheet').classList.remove('on');
