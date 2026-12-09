@@ -625,7 +625,7 @@ function showSheet(url, photosInLink) {
   waMessage = readyMessage(url);
   const short = shortLink(url);
   const box = $('#wamsg-text');
-  if (box) box.textContent = waMessage.split(url).join(short);
+  if (box) box.textContent = waMessage.split(url).join('\u2066' + short + '\u2069');
   const longNote = $('#wamsg-note');
   if (longNote) longNote.hidden = short === url;
   const wa = $('#wamsg-wa');
