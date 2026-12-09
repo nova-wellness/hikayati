@@ -12,6 +12,22 @@
 <link rel="preload" href="assets/fonts/aref-ruqaa-700.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="assets/fonts/amiri-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/app.css">
+<style>
+/* export sheet — three plain choices */
+.sheet-inner { max-height: 88vh; overflow-y: auto; }
+.sheet-sub { margin: 2px 0 16px; font-size: 12.5px; color: rgba(246, 236, 219, 0.6); }
+.pick { border: 1px solid rgba(232, 192, 125, 0.2); border-radius: 20px; padding: 15px 15px 14px; margin-bottom: 11px; background: linear-gradient(158deg, rgba(255, 246, 226, 0.06), rgba(255, 246, 226, 0.014) 60%); }
+.pick.best { border-color: rgba(232, 192, 125, 0.46); box-shadow: 0 14px 40px -26px rgba(232, 192, 125, 0.85); }
+.pick-h { font-family: "Aref Ruqaa", serif; font-size: 20px; line-height: 1.5; color: var(--gold-hi); display: flex; align-items: center; gap: 9px; }
+.pick-p { font-size: 12px; line-height: 1.85; color: rgba(246, 236, 219, 0.66); margin-top: 5px; }
+.pick-p.small { font-size: 10.5px; margin-top: 10px; }
+.pick > button { width: 100%; margin-top: 12px; border-radius: 14px; padding: 13px; cursor: pointer; font-family: "Almarai", sans-serif; font-size: 13px; font-weight: 700; border: 1px solid rgba(232, 192, 125, 0.3); background: rgba(255, 246, 226, 0.05); color: var(--gold-hi); }
+.pick > button.primary { background: linear-gradient(170deg, #fbe3b4, #e2b878 40%, #b98a3f); color: #241a10; border-color: transparent; }
+.pick .sheet-actions { margin-top: 12px; }
+.tag { font-family: "Almarai", sans-serif; font-size: 10px; font-weight: 700; color: #2a1c07; background: linear-gradient(180deg, var(--gold-hi), var(--gold)); padding: 2px 9px; border-radius: 999px; }
+.linkout { margin-top: 12px; }
+.ghost { width: 100%; margin-top: 4px; padding: 12px; border-radius: 14px; cursor: pointer; background: transparent; border: 1px solid rgba(232, 192, 125, 0.22); color: rgba(246, 236, 219, 0.7); font-family: "Almarai", sans-serif; font-size: 12.5px; font-weight: 700; }
+</style>
 </head>
 <body>
 <div class="aurora"></div>
@@ -108,21 +124,48 @@
 </div>
 
 <div class="dock">
-  <button id="btn-video" class="primary" type="button">فيديو</button>
-  <button id="btn-link" type="button">رابط</button>
-  <button id="btn-image" type="button">صورة</button>
+  <button id="btn-send" class="primary" type="button">ابعتي حكايتك</button>
 </div>
 
 <div class="sheet" id="sheet">
   <div class="sheet-inner">
     <h3>حكايتك جاهزة</h3>
-    <p id="sheet-note">الرابط بيفتح الصفحة المتحركة على طول على أي موبايل.</p>
-    <input id="sheet-link" readonly>
-    <div class="sheet-actions">
-      <button id="sheet-copy" class="primary" type="button">انسخ الرابط</button>
-      <a id="sheet-open" href="#" target="_blank" rel="noopener">افتح</a>
-      <button id="sheet-close" type="button">تمام</button>
+    <p class="sheet-sub">ثلاث طرق توصّليها بيها — اللينك أحسنهم.</p>
+
+    <div class="pick best">
+      <div class="pick-h">لينك الكارت <span class="tag">الأحسن</span></div>
+      <div class="pick-p">بيفتح على أي موبايل، بالحركة والموسيقى، ومش بينتهي.</div>
+      <button id="btn-link" class="primary" type="button">اعملي اللينك</button>
+      <div class="linkout" id="linkout" hidden>
+        <input id="sheet-link" readonly>
+        <div class="sheet-actions">
+          <button id="sheet-copy" class="primary" type="button">انسخ الرابط</button>
+          <a id="sheet-open" href="#" target="_blank" rel="noopener">افتحيه</a>
+        </div>
+        <p class="pick-p small" id="sheet-note"></p>
+      </div>
     </div>
+
+    <div class="pick">
+      <div class="pick-h">صورة للطباعة</div>
+      <div class="pick-p">دقة عالية تنفع للمطبعة، أو تبعتيها صورة على واتساب.</div>
+      <div class="sheet-actions">
+        <button id="btn-pdf" type="button">PDF مقاس A5</button>
+        <button id="btn-image" type="button">صورة PNG</button>
+      </div>
+    </div>
+
+    <div class="pick">
+      <div class="pick-h">فيديو</div>
+      <div class="pick-p">فيديو من غير صوت — واتساب بيقبله على طول. الموسيقى شغالة جوّه لينك الكارت.</div>
+      <div class="sheet-actions">
+        <button id="btn-video-silent" class="primary" type="button">فيديو من غير صوت</button>
+        <button id="btn-video" type="button">فيديو بالصوت</button>
+      </div>
+      <div class="hint" id="video-hint"></div>
+    </div>
+
+    <button id="sheet-close" class="ghost" type="button">تمام</button>
   </div>
 </div>
 
