@@ -354,6 +354,11 @@ async function audioCodecOf(blob) {
 function showAudioHint(ext, audio) {
   const hint = $('#video-hint');
   if (!hint) return;
+  if (audio === 'none') {
+    hint.innerHTML = 'الفيديو نزل من غير صوت — واتساب بيقبله على طول. الموسيقى شغالة جوّه لينك الكارت.';
+    hint.classList.add('on');
+    return;
+  }
   if (ext === 'mp4' && audio === 'aac') {
     hint.innerHTML = '';
     hint.classList.remove('on');
@@ -402,22 +407,23 @@ function setProgress(p) {
   $('#busy-bar').style.width = Math.round(p * 100) + '%';
 }
 
-async function exportVideo() {
+async function exportVideo(withAudio = true) {
   if (busy) return;
   const fmt = FORMATS[state.format];
   const mime = pickMime();
   if (!mime) { toast('المتصفح ده مش بيسجل فيديو — جرّب من كروم'); return; }
-  setBusy(true, 'بنسجّل الفيديو… ثانية واحدة');
+  setBusy(true, withAudio ? 'بنسجّل الفيديو… ثانية واحدة' : 'بنسجّل الفيديو من غير صوت…');
   exporting = true;
   const prev = previewSize(state.format);
   renderer.setSize(fmt.w, fmt.h);
+  const wantAudio = withAudio && !!state.music;
   try {
-    if (state.music) {
+    if (wantAudio) {
       await ambience.start(state.mood);
       await ambience.resume();
     }
     const stream = renderer.canvas.captureStream(30);
-    if (state.music) {
+    if (wantAudio) {
       const as = ambience.getStream();
       if (as) as.getAudioTracks().forEach((t) => stream.addTrack(t));
     }
@@ -442,9 +448,9 @@ async function exportVideo() {
     const blob = new Blob(chunks, { type: mime.split(';')[0] });
     const ext = mime.includes('mp4') ? 'mp4' : 'webm';
     download(blob, `حكايتي-${getOccasion(state.occasion).name}.${ext}`);
-    const audio = await audioCodecOf(blob);
+    const audio = wantAudio ? await audioCodecOf(blob) : 'none';
     showAudioHint(ext, audio);
-    toast(ext === 'mp4' ? 'الفيديو جاهز mp4 🤍' : 'الفيديو جاهز webm 🤍');
+    toast(!wantAudio ? 'الفيديو نزل من غير صوت 🤍' : ext === 'mp4' ? 'الفيديو جاهز mp4 🤍' : 'الفيديو جاهز webm 🤍');
   } catch (e) {
     toast('حصلت مشكلة في التسجيل، جرّب تاني');
   } finally {
@@ -455,19 +461,82 @@ async function exportVideo() {
   }
 }
 
-async function exportImage() {
-  if (busy) return;
-  const fmt = FORMATS[state.format];
-  exporting = true;
+/* print: A5 at 300dpi — 1748x2480 px is exactly 148x210mm */
+const PRINT = { w: 1748, h: 2480, wPt: 419.53, hPt: 595.28 };
+
+async function renderPrint() {
   const prev = previewSize(state.format);
-  renderer.setSize(fmt.w, fmt.h);
+  renderer.setSize(PRINT.w, PRINT.h);
   renderer.draw(7.2);
-  const blob = await new Promise((res) => renderer.canvas.toBlob(res, 'image/jpeg', 0.94));
-  download(blob, `حكايتي-${getOccasion(state.occasion).name}.jpg`);
-  renderer.setSize(prev.w, prev.h);
-  exporting = false;
-  sync();
-  toast('الصورة نزلت 🤍');
+  return prev;
+}
+
+async function exportPrintImage() {
+  if (busy) return;
+  setBusy(true, 'بنجهّز صورة الطباعة…');
+  exporting = true;
+  try {
+    const prev = await renderPrint();
+    const blob = await new Promise((res) => renderer.canvas.toBlob(res, 'image/png'));
+    download(blob, `حكايتي-${getOccasion(state.occasion).name}-للطباعة.png`);
+    renderer.setSize(prev.w, prev.h);
+    toast('الصورة نزلت بجودة الطباعة 🤍');
+  } catch (e) {
+    toast('مش عارف أجهّز الصورة، جرّب تاني');
+  } finally {
+    exporting = false;
+    sync();
+    setBusy(false);
+  }
+}
+
+function buildPdf(jpegDataUrl, wPt, hPt, pw, ph) {
+  const bin = atob(jpegDataUrl.split(',')[1]);
+  const img = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) img[i] = bin.charCodeAt(i);
+  const enc = new TextEncoder();
+  const parts = [];
+  let len = 0;
+  const put = (x) => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  const off = [];
+  const objStart = (n) => { off[n] = len; put(n + ' 0 obj\n'); };
+  put('%PDF-1.4\n');
+  objStart(1); put('<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+  objStart(2); put('<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+  objStart(3); put(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${wPt} ${hPt}] /Resources << /XObject << /Im0 4 0 R >> /ProcSet [/PDF /ImageC] >> /Contents 5 0 R >>\nendobj\n`);
+  objStart(4);
+  put(`<< /Type /XObject /Subtype /Image /Width ${pw} /Height ${ph} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.length} >>\nstream\n`);
+  put(img);
+  put('\nendstream\nendobj\n');
+  const content = `q ${wPt} 0 0 ${hPt} 0 0 cm /Im0 Do Q\n`;
+  objStart(5);
+  put(`<< /Length ${enc.encode(content).length} >>\nstream\n${content}endstream\nendobj\n`);
+  const xref = len;
+  let table = 'xref\n0 6\n0000000000 65535 f \n';
+  for (let n = 1; n <= 5; n++) table += String(off[n]).padStart(10, '0') + ' 00000 n \n';
+  put(table);
+  put(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+
+async function exportPdf() {
+  if (busy) return;
+  setBusy(true, 'بنجهّز ملف الطباعة…');
+  exporting = true;
+  try {
+    const prev = await renderPrint();
+    const jpeg = renderer.canvas.toDataURL('image/jpeg', 0.95);
+    const pdf = buildPdf(jpeg, PRINT.wPt, PRINT.hPt, PRINT.w, PRINT.h);
+    download(pdf, `حكايتي-${getOccasion(state.occasion).name}-A5.pdf`);
+    renderer.setSize(prev.w, prev.h);
+    toast('ملف الطباعة جاهز A5 🤍');
+  } catch (e) {
+    toast('مش عارف أجهّز الملف، جرّب تاني');
+  } finally {
+    exporting = false;
+    sync();
+    setBusy(false);
+  }
 }
 
 async function shareLink() {
@@ -507,6 +576,8 @@ function showSheet(url, photosInLink) {
     note.textContent = 'الرابط بيفتح الصفحة المتحركة على طول على أي موبايل.';
   }
   $('#sheet-open').href = url;
+  const out = $('#linkout');
+  if (out) out.hidden = false;
   sheet.classList.add('on');
 }
 
@@ -581,9 +652,16 @@ async function boot() {
     onFiles(e.target.files);
     e.target.value = '';
   });
-  $('#btn-video').addEventListener('click', exportVideo);
+  $('#btn-send').addEventListener('click', () => {
+    const out = $('#linkout');
+    if (out) out.hidden = true;
+    $('#sheet').classList.add('on');
+  });
+  $('#btn-video').addEventListener('click', () => exportVideo(true));
+  $('#btn-video-silent').addEventListener('click', () => exportVideo(false));
   $('#btn-link').addEventListener('click', shareLink);
-  $('#btn-image').addEventListener('click', exportImage);
+  $('#btn-image').addEventListener('click', exportPrintImage);
+  $('#btn-pdf').addEventListener('click', exportPdf);
   $('#sheet-close').addEventListener('click', () => $('#sheet').classList.remove('on'));
   $('#sheet-copy').addEventListener('click', async () => {
     const v = $('#sheet-link').value;
