@@ -13,6 +13,22 @@ const el = (tag, cls, html) => {
   return n;
 };
 
+const UA = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+const IS_ANDROID = /Android/i.test(UA);
+const IS_IOS = /iPhone|iPad|iPod/i.test(UA) || (typeof navigator !== 'undefined' && navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+const WA_LINES = {
+  wedding: 'فرحنا بقى كارت بيتحرك 🤍 افتحوه من هنا:',
+  engagement: 'خطوبتنا بقى كارت بيتحرك 🤍 افتحوه من هنا:',
+  newborn: 'وصل نور جديد 🤍 ده كارت مولودنا:',
+  birthday: 'عيد ميلاد سعيد 🤍 الكارت السنة دي بيتحرك:',
+  ramadan: 'كل سنة وأنتم طيبين 🤍 الكارت بيتحرك:',
+  anniversary: 'سنين عدّت والحكاية لسه بتكبر 🤍',
+  graduation: 'أخيرًا اتخرّجنا 🤍 شوفوا الحكاية:',
+};
+
+let waMessage = '';
+
 const PREVIEW_H = 960;
 
 const state = {
@@ -354,6 +370,11 @@ async function audioCodecOf(blob) {
 function showAudioHint(ext, audio) {
   const hint = $('#video-hint');
   if (!hint) return;
+  if (IS_ANDROID) {
+    hint.innerHTML = 'الفيديو اتنزّل على موبايلك، بس واتساب على أندرويد بيرفض النوع ده من الملفات. ابعتيلهم لينك الكارت — بيفتح على طول.';
+    hint.classList.add('on');
+    return;
+  }
   if (audio === 'none') {
     hint.innerHTML = 'الفيديو نزل من غير صوت — واتساب بيقبله على طول. الموسيقى شغالة جوّه لينك الكارت.';
     hint.classList.add('on');
@@ -576,8 +597,14 @@ function showSheet(url, photosInLink) {
     note.textContent = 'الرابط بيفتح الصفحة المتحركة على طول على أي موبايل.';
   }
   $('#sheet-open').href = url;
+  waMessage = readyMessage(url);
+  const box = $('#wamsg-text');
+  if (box) box.textContent = waMessage;
+  const wa = $('#wamsg-wa');
+  if (wa) wa.href = 'https://wa.me/?text=' + encodeURIComponent(waMessage);
   const out = $('#linkout');
   if (out) out.hidden = false;
+  if (out && out.scrollIntoView) out.scrollIntoView({ block: 'nearest' });
   sheet.classList.add('on');
 }
 
@@ -593,6 +620,19 @@ function wireFields() {
       sync();
     });
   });
+}
+
+function readyMessage(url) {
+  const title = (state.title || '').trim();
+  const line = WA_LINES[state.occasion] || 'حكايتنا بقت كارت بيتحرك 🤍';
+  return (title ? title + '\n' : '') + line + '\n' + url;
+}
+
+function wireVideoCard() {
+  if (!IS_ANDROID) return;
+  const p = $('#video-card-p');
+  if (!p) return;
+  p.innerHTML = 'الفيديو بينزل على موبايلك، بس واتساب على أندرويد بيرفض يبعته. الطريق الآمن هو لينك الكارت — بيفتح على طول على أي موبايل.';
 }
 
 function wireVideoHint() {
@@ -639,6 +679,7 @@ async function boot() {
   wireFields();
   wireMusic();
   wireVideoHint();
+  wireVideoCard();
   sync();
   renderer.draw(0.5);
   await loadFonts();
@@ -662,6 +703,20 @@ async function boot() {
   $('#btn-link').addEventListener('click', shareLink);
   $('#btn-image').addEventListener('click', exportPrintImage);
   $('#btn-pdf').addEventListener('click', exportPdf);
+  $('#btn-copy-msg').addEventListener('click', async () => {
+    const text = waMessage || $('#wamsg-text').textContent || '';
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('الرسالة اتنسخت — الصقيها في واتساب 🤍');
+    } catch (e) {
+      const r = document.createRange();
+      r.selectNodeContents($('#wamsg-text'));
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(r);
+      toast('الرسالة متحددة — انسخيها من هنا');
+    }
+  });
   $('#sheet-close').addEventListener('click', () => $('#sheet').classList.remove('on'));
   $('#sheet-copy').addEventListener('click', async () => {
     const v = $('#sheet-link').value;
